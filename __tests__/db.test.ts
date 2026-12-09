@@ -133,10 +133,10 @@ describe('looks', () => {
 
 describe('notes', () => {
   it('supports CRUD with pinned ordering', async () => {
-    const a = await repo.createNote(db, { title: 'A', body: 'one', color: '#22E4FF', pinned: false }, T0);
-    const b = await repo.createNote(db, { title: 'B', body: 'two', color: '#FF7EB6', pinned: true }, T0 + 1);
+    const a = await repo.createNote(db, { title: 'A', body: 'one', color: '#22E4FF', pinned: false, folderId: null }, T0);
+    const b = await repo.createNote(db, { title: 'B', body: 'two', color: '#FF7EB6', pinned: true, folderId: null }, T0 + 1);
     expect((await repo.listNotes(db)).map((n) => n.id)).toEqual([b, a]);
-    await repo.updateNote(db, a, { title: 'A2', body: 'x', color: '#22E4FF', pinned: true }, T0 + 10);
+    await repo.updateNote(db, a, { title: 'A2', body: 'x', color: '#22E4FF', pinned: true, folderId: null }, T0 + 10);
     expect((await repo.listNotes(db)).map((n) => n.id)).toEqual([a, b]); // newest edit first among pinned
     await repo.deleteNote(db, a, T0 + 11);
     expect((await repo.listNotes(db)).map((n) => n.id)).toEqual([b]);
@@ -148,7 +148,7 @@ describe('backup & sync merge', () => {
   it('round-trips through export / parse / apply', async () => {
     const id = await repo.createQuest(db, input(), [{ title: 'sub', done: false }], T0);
     await completeQuest(db, id, T0);
-    await repo.createNote(db, { title: 'n', body: 'b', color: '#22E4FF', pinned: false }, T0);
+    await repo.createNote(db, { title: 'n', body: 'b', color: '#22E4FF', pinned: false, folderId: null }, T0);
     const snap = await repo.exportSnapshot(db, T0 + 1);
     const { snapshot, dropped } = parseSnapshot(JSON.parse(JSON.stringify(snap)));
     expect(dropped).toBe(0);

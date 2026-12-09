@@ -8,10 +8,11 @@ import { NOTE_COLORS, alpha, colors, fonts, radius } from '@/theme';
 import * as fx from '@/lib/haptics';
 
 export default function NoteEditor() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, folder } = useLocalSearchParams<{ id: string; folder?: string }>();
   const router = useRouter();
   const isNew = id === 'new';
   const existing = useApp((s) => s.notes.find((n) => n.id === id));
+  const folders = useApp((s) => s.folders);
   const saveNote = useApp((s) => s.saveNote);
   const removeNote = useApp((s) => s.removeNote);
 
@@ -19,6 +20,11 @@ export default function NoteEditor() {
   const [body, setBody] = useState(existing?.body ?? '');
   const [color, setColor] = useState<string>(existing?.color ?? NOTE_COLORS[0]);
   const [pinned, setPinned] = useState(existing?.pinned ?? false);
+  // New notes start in the folder they were created from; an unknown or deleted folder means no folder.
+  const [folderId, setFolderId] = useState<string | null>(() => {
+    const want = existing ? existing.folderId : folder ?? null;
+    return want && folders.some((f) => f.id === want) ? want : null;
+  });
   const [saving, setSaving] = useState(false);
 
   if (!isNew && !existing) {
@@ -37,7 +43,7 @@ export default function NoteEditor() {
     if (empty) { router.back(); return; } // nothing to keep
     setSaving(true);
     try {
-      await saveNote(isNew ? null : id, { title, body, color, pinned });
+      await saveNote(isNew ? null : id, { title, body, color, pinned, folderId });
       fx.success();
       router.back();
     } catch (e) {
@@ -72,6 +78,22 @@ export default function NoteEditor() {
                 style={[styles.swatch, { backgroundColor: c, borderWidth: color === c ? 3 : 0, shadowColor: c }]} />
             ))}
           </View>
+          {folders.length > 0 && (
+            <View style={{ gap: 8 }}>
+              <Txt variant="label" color={colors.muted}>Folder</Txt>
+              <View style={styles.swatches}>
+                {[{ id: null as string | null, name: 'None' }, ...folders].map((f) => {
+                  const on = folderId === f.id;
+                  return (
+                    <Pressable key={f.id ?? 'none'} onPress={() => { fx.tap(); setFolderId(f.id); }} accessibilityRole="button"
+                      accessibilityState={{ selected: on }} style={[styles.btn, on && { backgroundColor: alpha(colors.cyan, 0.15), borderColor: colors.cyan }]}>
+                      <Txt variant="label" color={on ? colors.cyan : colors.muted}>{f.id ? `📁 ${f.name}` : 'No folder'}</Txt>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
           <Pressable onPress={() => { fx.tap(); setPinned((p) => !p); }} style={[styles.btn, pinned && { backgroundColor: alpha(colors.gold, 0.15), borderColor: colors.gold }]}
             accessibilityRole="switch" accessibilityState={{ checked: pinned }}>
             <Txt variant="label" color={pinned ? colors.gold : colors.muted}>{pinned ? '📌 Pinned' : 'Pin to top'}</Txt>

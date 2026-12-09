@@ -105,9 +105,9 @@ describe('app store', () => {
     await useApp.getState().removeQuest(id);
     expect(useApp.getState().quests.find((x) => x.id === id)).toBeUndefined();
 
-    const nid = await useApp.getState().saveNote(null, { title: 'n', body: 'b', color: '#22E4FF', pinned: false });
+    const nid = await useApp.getState().saveNote(null, { title: 'n', body: 'b', color: '#22E4FF', pinned: false, folderId: null });
     expect(useApp.getState().notes).toHaveLength(1);
-    await useApp.getState().saveNote(nid, { title: 'n2', body: 'b', color: '#22E4FF', pinned: true });
+    await useApp.getState().saveNote(nid, { title: 'n2', body: 'b', color: '#22E4FF', pinned: true, folderId: null });
     expect(useApp.getState().notes[0].title).toBe('n2');
     await useApp.getState().removeNote(nid);
     expect(useApp.getState().notes).toHaveLength(0);
@@ -126,7 +126,7 @@ describe('export and import', () => {
 
   it('round-trips quests and notes, keeps device-only settings out, and merges instead of wiping', async () => {
     const id = await useApp.getState().addQuest(q('export me'), []);
-    await useApp.getState().saveNote(null, { title: 'N', body: 'b', color: 'violet', pinned: false });
+    await useApp.getState().saveNote(null, { title: 'N', body: 'b', color: 'violet', pinned: false, folderId: null });
     await useApp.getState().setAutoBackup({ dirUri: 'content://secret/folder', enabled: true, lastAt: 123 });
 
     const { base, json } = await useApp.getState().exportData();

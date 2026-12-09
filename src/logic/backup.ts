@@ -14,9 +14,10 @@ export type SubtaskRecord = {
   updatedAt: number; deletedAt: number | null;
 };
 export type NoteRecord = {
-  id: string; title: string; body: string; color: string; pinned: boolean;
+  id: string; title: string; body: string; color: string; pinned: boolean; folderId: string | null;
   createdAt: number; updatedAt: number; deletedAt: number | null;
 };
+export type FolderRecord = { id: string; name: string; createdAt: number; updatedAt: number; deletedAt: number | null };
 export type AchievementRecord = { id: string; unlockedAt: number; updatedAt: number };
 export type PurchaseRecord = { itemId: string; cost: number; boughtAt: number; updatedAt: number };
 export type SettingRecord = { key: string; value: string; updatedAt: number };
@@ -28,6 +29,8 @@ export type Snapshot = {
   quests: QuestRecord[];
   subtasks: SubtaskRecord[];
   notes: NoteRecord[];
+  /** Absent in backups made before folders existed. */
+  folders: FolderRecord[];
   achievements: AchievementRecord[];
   purchases: PurchaseRecord[];
   settings: SettingRecord[];
@@ -36,7 +39,7 @@ export type Snapshot = {
 export function emptySnapshot(now: number): Snapshot {
   return {
     app: 'quest-log', version: SNAPSHOT_VERSION, exportedAt: now,
-    quests: [], subtasks: [], notes: [], achievements: [], purchases: [], settings: [],
+    quests: [], subtasks: [], notes: [], folders: [], achievements: [], purchases: [], settings: [],
   };
 }
 
@@ -93,9 +96,12 @@ export function parseSnapshot(raw: unknown): { snapshot: Snapshot; dropped: numb
     return {
       id: r.id, title: isStr(r.title) ? r.title : '', body: isStr(r.body) ? r.body : '',
       color: isStr(r.color) && /^#[0-9a-fA-F]{6}$/.test(r.color) ? r.color : '#22E4FF',
-      pinned: r.pinned === true, createdAt: r.createdAt, updatedAt: r.updatedAt, deletedAt: numOrNull(r.deletedAt),
+      pinned: r.pinned === true, folderId: strOrNull(r.folderId), createdAt: r.createdAt, updatedAt: r.updatedAt, deletedAt: numOrNull(r.deletedAt),
     };
   });
+  const folders = take<FolderRecord>(list(raw.folders), (r) =>
+    isStr(r.id) && isStr(r.name) && isNum(r.createdAt) && isNum(r.updatedAt)
+      ? { id: r.id, name: r.name, createdAt: r.createdAt, updatedAt: r.updatedAt, deletedAt: numOrNull(r.deletedAt) } : null);
   const achievements = take<AchievementRecord>(list(raw.achievements), (r) =>
     isStr(r.id) && isNum(r.unlockedAt) && isNum(r.updatedAt)
       ? { id: r.id, unlockedAt: r.unlockedAt, updatedAt: r.updatedAt } : null);
@@ -110,7 +116,7 @@ export function parseSnapshot(raw: unknown): { snapshot: Snapshot; dropped: numb
     snapshot: {
       app: 'quest-log', version: SNAPSHOT_VERSION,
       exportedAt: isNum(raw.exportedAt) ? raw.exportedAt : 0,
-      quests, subtasks, notes, achievements, purchases, settings,
+      quests, subtasks, notes, folders, achievements, purchases, settings,
     },
     dropped,
   };
@@ -135,6 +141,7 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot, now: number): 
     quests: mergeBy(local.quests, remote.quests, (r) => r.id),
     subtasks: mergeBy(local.subtasks, remote.subtasks, (r) => r.id),
     notes: mergeBy(local.notes, remote.notes, (r) => r.id),
+    folders: mergeBy(local.folders, remote.folders, (r) => r.id),
     achievements: mergeBy(local.achievements, remote.achievements, (r) => r.id),
     purchases: mergeBy(local.purchases, remote.purchases, (r) => r.itemId),
     settings: mergeBy(local.settings, remote.settings, (r) => r.key),

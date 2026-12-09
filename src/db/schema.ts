@@ -64,6 +64,17 @@ export const MIGRATIONS: readonly string[] = [
     updated_at INTEGER NOT NULL
   );
   `,
+  // 2: note folders (one level). Notes keep working without one: folder_id NULL = not in a folder.
+  `
+  CREATE TABLE folders (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  ALTER TABLE notes ADD COLUMN folder_id TEXT;
+  `,
 ];
 
 export async function migrate(db: Db): Promise<void> {

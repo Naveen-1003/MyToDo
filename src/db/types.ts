@@ -42,6 +42,15 @@ export type Note = {
   body: string;
   color: string;
   pinned: boolean;
+  /** The folder this note lives in, or null when it sits at the top level. */
+  folderId: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Folder = {
+  id: string;
+  name: string;
   createdAt: number;
   updatedAt: number;
 };

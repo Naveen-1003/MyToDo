@@ -3,7 +3,7 @@ import { openDatabaseAsync } from 'expo-sqlite';
 import { migrate } from '@/db/schema';
 import * as repo from '@/db/repo';
 import { completeQuest, CompletionResult, equip, uncompleteQuest } from '@/db/service';
-import type { Db, Note, Quest, QuestInput, SubtaskInput } from '@/db/types';
+import type { Db, Folder, Note, Quest, QuestInput, SubtaskInput } from '@/db/types';
 import { toDayKey, DayKey } from '@/logic/dates';
 import { DEFAULT_ITEM_ID, getItem } from '@/logic/shop';
 import { syncNow } from '@/sync/drive';
@@ -40,6 +40,7 @@ type AppState = {
   today: DayKey;
   quests: Quest[];
   notes: Note[];
+  folders: Folder[];
   stats: repo.FullStats | null;
   unlocked: Record<string, number>;
   equipped: string;
@@ -59,6 +60,10 @@ type AppState = {
   toggleSubtask(id: string, done: boolean): Promise<void>;
   saveNote(id: string | null, input: repo.NoteInput): Promise<string>;
   removeNote(id: string): Promise<void>;
+  /** Creates (id null) or renames a folder. Returns its id. */
+  saveFolder(id: string | null, name: string): Promise<string>;
+  /** Deletes the folder; its notes move back to the top level. */
+  removeFolder(id: string): Promise<void>;
   equipItem(id: string): Promise<void>;
   setHaptics(on: boolean): Promise<void>;
   setReminders(patch: Partial<ReminderPrefs>): Promise<void>;
@@ -107,6 +112,7 @@ export const useApp = create<AppState>()((set, get) => {
     today: toDayKey(new Date()),
     quests: [],
     notes: [],
+    folders: [],
     stats: null,
     unlocked: {},
     equipped: DEFAULT_ITEM_ID,
@@ -169,14 +175,14 @@ export const useApp = create<AppState>()((set, get) => {
     async refresh() {
       const d = need();
       const today = toDayKey(new Date());
-      const [quests, notes, stats, unlocked, equippedRaw] = await Promise.all([
-        repo.listQuests(d), repo.listNotes(d), repo.getStats(d, today), repo.listUnlocked(d),
+      const [quests, notes, folders, stats, unlocked, equippedRaw] = await Promise.all([
+        repo.listQuests(d), repo.listNotes(d), repo.listFolders(d), repo.getStats(d, today), repo.listUnlocked(d),
         repo.getSetting(d, 'equipped'),
       ]);
       const equipped = getItem(equippedRaw).id; // unknown or missing falls back to the default colour
       const characterRaw = await repo.getSetting(d, 'character');
       const character: Character = isCharacter(characterRaw) ? characterRaw : 'girl';
-      set({ today, quests, notes, stats, unlocked, equipped, character });
+      set({ today, quests, notes, folders, stats, unlocked, equipped, character });
     },
 
     addQuest: (input, subtasks) => mutate((d, now) => repo.createQuest(d, input, subtasks, now)),
@@ -202,6 +208,12 @@ export const useApp = create<AppState>()((set, get) => {
         return repo.createNote(d, input, now);
       }),
     removeNote: (id) => mutate((d, now) => repo.deleteNote(d, id, now)),
+    saveFolder: (id, name) =>
+      mutate(async (d, now) => {
+        if (id) { await repo.renameFolder(d, id, name, now); return id; }
+        return repo.createFolder(d, name, now);
+      }),
+    removeFolder: (id) => mutate((d, now) => repo.deleteFolder(d, id, now)),
 
     async equipItem(id) {
       await mutate((d, now) => equip(d, id, now));
