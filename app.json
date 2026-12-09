@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Quest Log",
+    "slug": "quest-log",
+    "scheme": "questlog",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07070F",
+    "android": {
+      "package": "com.questlog.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#191E22",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#22E4FF",
+          "sounds": [
+            "./assets/sounds/quest_chime.wav"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#07070F",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ],
+      "./plugins/withWindowsCmake",
+      "expo-sharing"
+    ]
+  }
+}
