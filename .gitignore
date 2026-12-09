@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# release builds (share these via GitHub Releases, not git)
+/release/*.apk
