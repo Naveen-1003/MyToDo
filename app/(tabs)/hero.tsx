@@ -32,6 +32,7 @@ const CAPTIONS: Record<Character, string> = {
   girl: 'Touch her and she will watch your finger.',
   kuzu: 'Tap left or right to wiggle Kuzu’s ears.',
   mascot: 'Orson waves, cheers and snacks on cookies. Give him a poke!',
+  merv: 'Merv waves, cheers and snacks on cookies. Give him a poke!',
 };
 
 export default function HeroScreen() {
@@ -79,7 +80,7 @@ export default function HeroScreen() {
           {focused ? <Companion height={210} id="hero" preload /> : <View style={{ height: 210 }} />}
           <View style={{ padding: 14, paddingTop: 4 }}>
             <Segmented<Character> value={character} onChange={(c) => { void setCharacter(c); }}
-              options={[{ value: 'girl', label: 'Girl' }, { value: 'blinky', label: 'Blinky' }, { value: 'kuzu', label: 'Kuzu' }, { value: 'mascot', label: 'Orson' }]} />
+              options={[{ value: 'girl', label: 'Girl' }, { value: 'blinky', label: 'Blinky' }, { value: 'kuzu', label: 'Kuzu' }, { value: 'mascot', label: 'Orson' }, { value: 'merv', label: 'Merv' }]} />
             <Txt variant="caption" color={colors.muted} style={{ marginTop: 8 }}>
               {CAPTIONS[character]}
             </Txt>

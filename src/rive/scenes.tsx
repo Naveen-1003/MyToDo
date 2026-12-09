@@ -116,12 +116,12 @@ const MASCOT_ACTIONS = ['anim_wave', 'anim_happy', 'anim_cookie', 'anim_scared']
 const MASCOT_IDLE = ['anim_wave', 'anim_happy', 'anim_cookie'] as const;
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
-export function ResponsiveMascotScene({ size, poke, paused, fallback }: {
-  size: number; /** Changes every time the user taps the mascot. */ poke: number; paused?: boolean; fallback?: ReactNode;
+export function ResponsiveMascotScene({ who, size, poke, paused, fallback }: {
+  who: 'Orson' | 'Merv'; size: number; /** Changes every time the user taps the mascot. */ poke: number; paused?: boolean; fallback?: ReactNode;
 }) {
   const scene = useScene(RIVE.responsive, '00main');
   const instance = scene.instance;
-  useEffect(() => { setEnum(instance, 'CharacterSelect', 'Orson'); }, [instance]);
+  useEffect(() => { setEnum(instance, 'CharacterSelect', who); }, [instance, who]);
   // Does something every few seconds while visible, so she never just stands there.
   useEffect(() => {
     if (!instance || paused) return;

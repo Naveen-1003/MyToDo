@@ -11,23 +11,23 @@ import * as fx from '@/lib/haptics';
 const CENTER = { x: 0.5, y: 0.5 };
 
 /** Width / height of each character's artboard, so the touch area hugs the artwork. */
-const ASPECT: Record<Character, number> = { blinky: 1, kuzu: 500 / 749, girl: 16 / 9, mascot: 1 };
+const ASPECT: Record<Character, number> = { blinky: 1, kuzu: 500 / 749, girl: 16 / 9, mascot: 1, merv: 1 };
 
 /**
  * Each .riv ships with a flat, baked-in backdrop that cannot be recoloured. The stage is painted the same
  * colour so the artboard edges disappear, then vignette + scrim layers dissolve that colour into the card.
  */
-const BACKDROP: Record<Character, string> = { girl: '#8D8DFF', blinky: '#FFFFFF', kuzu: '#AAAAAA', mascot: '#FFFFFF' };
+const BACKDROP: Record<Character, string> = { girl: '#8D8DFF', blinky: '#FFFFFF', kuzu: '#AAAAAA', mascot: '#FFFFFF', merv: '#FFFFFF' };
 /** Extra darkening so bright baked backdrops (Blinky's white) don't glare against the dark UI. */
-const DIM: Record<Character, number> = { girl: 0, blinky: 0.08, kuzu: 0.1, mascot: 0 };
+const DIM: Record<Character, number> = { girl: 0, blinky: 0.08, kuzu: 0.1, mascot: 0, merv: 0 };
 /**
  * Kuzu's artboard is a tall poster with a small sheep; zoom in on the sheep (and push the poster title out
  * of view) so it fills the stage like the other characters. `focus` is the sheep's height on the artboard.
  */
 const ZOOM: Record<Character, { zoom: number; focus: number }> = {
-  girl: { zoom: 1, focus: 0.5 }, blinky: { zoom: 1, focus: 0.5 }, mascot: { zoom: 1, focus: 0.5 }, kuzu: { zoom: 1.55, focus: 0.58 },
+  girl: { zoom: 1, focus: 0.5 }, blinky: { zoom: 1, focus: 0.5 }, mascot: { zoom: 1, focus: 0.5 }, merv: { zoom: 1, focus: 0.5 }, kuzu: { zoom: 1.55, focus: 0.58 },
 };
-const NAME: Record<Character, string> = { girl: 'Girl', blinky: 'Blinky', kuzu: 'Kuzu', mascot: 'Orson' };
+const NAME: Record<Character, string> = { girl: 'Girl', blinky: 'Blinky', kuzu: 'Kuzu', mascot: 'Orson', merv: 'Merv' };
 
 /** Lighting over the baked backdrop: spotlight vignette at the edges, fade into the card at the bottom. */
 function StageLight({ id, dim }: { id: string; dim: number }) {
@@ -57,7 +57,7 @@ function StageLight({ id, dim }: { id: string; dim: number }) {
  * - Girl: her gaze follows your finger while you touch her.
  * - Kuzu: tap the left/right half to wiggle that ear.
  * - Blinky: recoloured from the equipped shop item.
- * - Orson (Responsive Mascots): waves, cheers and eats cookies on his own and when tapped.
+ * - Orson and Merv (Responsive Mascots): wave, cheers and eats cookies on his own and when tapped.
  */
 export function Companion({ height = 230, caption, id = 'stage', preload = false }: {
   height?: number; caption?: string; id?: string; /** Keep every character loaded so switching is instant. */ preload?: boolean;
@@ -93,7 +93,7 @@ export function Companion({ height = 230, caption, id = 'stage', preload = false
   const fh = fw / aspect;
   // Vertical position of the artboard in the stage: centred, except zoomed art is aimed at its focus point.
   const top = zoom === 1 ? (height - fh) / 2 : height * 0.42 - fh * focus;
-  const accent = character === 'blinky' ? getItem(equipped).color : character === 'kuzu' ? colors.gold : character === 'mascot' ? colors.cyan : colors.violet;
+  const accent = character === 'blinky' ? getItem(equipped).color : character === 'kuzu' ? colors.gold : character === 'mascot' ? colors.cyan : character === 'merv' ? colors.gold : colors.violet;
 
   const onLayout = (e: LayoutChangeEvent) => setAvailableW(e.nativeEvent.layout.width);
 
@@ -108,7 +108,7 @@ export function Companion({ height = 230, caption, id = 'stage', preload = false
   const start = useCallback((e: GestureResponderEvent) => {
     move(e);
     setPressed(true);
-    if (character === 'mascot') { fx.tap(); setPoke((n) => n + 1); }
+    if (character === 'mascot' || character === 'merv') { fx.tap(); setPoke((n) => n + 1); }
     if (character === 'kuzu' && fw > 0) {
       fx.tap();
       setEar((prev) => ({ side: e.nativeEvent.locationX < fw / 2 ? 'l' : 'r', n: prev.n + 1 }));
@@ -136,7 +136,12 @@ export function Companion({ height = 230, caption, id = 'stage', preload = false
           )}
           {has('mascot') && (
             <View style={place('mascot')} pointerEvents="none">
-              <ResponsiveMascotScene size={geo('mascot').w} poke={poke} paused={character !== 'mascot'} fallback={blank} />
+              <ResponsiveMascotScene who="Orson" size={geo('mascot').w} poke={poke} paused={character !== 'mascot'} fallback={blank} />
+            </View>
+          )}
+          {has('merv') && (
+            <View style={place('merv')} pointerEvents="none">
+              <ResponsiveMascotScene who="Merv" size={geo('merv').w} poke={poke} paused={character !== 'merv'} fallback={blank} />
             </View>
           )}
           {has('blinky') && (

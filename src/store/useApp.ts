@@ -13,7 +13,7 @@ import { setHapticsEnabled } from '@/lib/haptics';
 import { clampMinutes, DEFAULT_PREFS, ReminderPrefs } from '@/logic/reminders';
 import { backupFileBase, ImportSummary, LOCAL_SETTING_PREFIX, mergeSnapshots, parseSnapshot, summarize } from '@/logic/backup';
 
-export const CHARACTERS = ['girl', 'blinky', 'kuzu', 'mascot'] as const;
+export const CHARACTERS = ['girl', 'blinky', 'kuzu', 'mascot', 'merv'] as const;
 export type Character = (typeof CHARACTERS)[number];
 export const isCharacter = (v: unknown): v is Character => (CHARACTERS as readonly unknown[]).includes(v);
 
