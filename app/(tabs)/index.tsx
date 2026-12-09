@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -12,10 +12,12 @@ import { EmptyState } from '@/components/EmptyState';
 import { Fab } from '@/components/Fab';
 import { StreakFireScene } from '@/rive/scenes';
 import { PulseIcon } from '@/components/PulseIcon';
-import { selectToday, useApp } from '@/store/useApp';
+import { TodayFilterBar } from '@/components/TodayFilterBar';
+import { useApp } from '@/store/useApp';
 import { useBottomPad } from '@/hooks/useBottomPad';
 import { companionMood, pickLine } from '@/logic/mood';
-import { parseDayKey, monthName } from '@/logic/dates';
+import { DayKey, parseDayKey, monthName } from '@/logic/dates';
+import { groupOpenQuests, TodayFilter } from '@/logic/todayFilter';
 import { alpha, colors, radius } from '@/theme';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -29,7 +31,15 @@ export default function TodayScreen() {
   const toggleQuest = useApp((s) => s.toggleQuest);
   const toggleSubtask = useApp((s) => s.toggleSubtask);
 
-  const { active, anytime, done } = useMemo(() => selectToday(quests, today), [quests, today]);
+  const [filter, setFilter] = useState<TodayFilter>('all');
+  const [pickedDate, setPickedDate] = useState<DayKey | null>(null);
+  const groups = useMemo(() => groupOpenQuests(quests, today, filter, pickedDate), [quests, today, filter, pickedDate]);
+  const counts = useMemo(() => {
+    const n = (f: TodayFilter) => groupOpenQuests(quests, today, f, null).reduce((t, g) => t + g.quests.length, 0);
+    return { all: n('all'), today: n('today'), overdue: n('overdue'), upcoming: n('upcoming'), nodate: n('nodate') };
+  }, [quests, today]);
+  const done = useMemo(() => quests.filter((q) => q.completedDay === today), [quests, today]);
+  const shown = groups.reduce((t, g) => t + g.quests.length, 0);
   const open = useCallback((id: string) => router.push({ pathname: '/quest/[id]', params: { id } }), [router]);
   const onToggle = useCallback((id: string) => { void toggleQuest(id); }, [toggleQuest]);
   const onSub = useCallback((id: string, d: boolean) => { void toggleSubtask(id, d); }, [toggleSubtask]);
@@ -39,7 +49,6 @@ export default function TodayScreen() {
   const mood = companionMood(stats.lastCompletionDay, stats.completedToday, today);
   const line = pickLine(mood, stats.completedCount + stats.completedToday);
   const atRisk = stats.currentStreak > 0 && stats.completedToday === 0;
-  const total = active.length + anytime.length;
   const rowProps = { today, streak: stats.currentStreak, onToggle, onOpen: open, onToggleSubtask: onSub };
 
   return (
@@ -85,29 +94,26 @@ export default function TodayScreen() {
           </Animated.View>
         )}
 
-        <Txt variant="label" color={colors.muted} style={styles.section}>{`Today's quests · ${active.length}`}</Txt>
-        {active.map((q, i) => <QuestRow key={q.id} quest={q} index={i} {...rowProps} />)}
-        {active.length === 0 && done.length === 0 && anytime.length === 0 && (
+        <Txt variant="label" color={colors.muted} style={styles.section}>Quests</Txt>
+        <TodayFilterBar filter={filter} date={pickedDate} today={today} counts={counts}
+          onChange={(f, d) => { setFilter(f); setPickedDate(d); }} />
+
+        {groups.map((g) => (g.quests.length > 0 || filter !== 'all') && (
+          <View key={g.key}>
+            <Txt variant="label" color={g.key === 'overdue' ? colors.red : colors.muted} style={styles.section}>{g.title} · {g.quests.length}</Txt>
+            {g.quests.map((q, i) => <QuestRow key={q.id} quest={q} index={i} {...rowProps} />)}
+          </View>
+        ))}
+        {shown === 0 && filter === 'all' && done.length === 0 && (
           <EmptyState title="No quests yet" hint="Tap + to post your first quest and start earning XP." />
         )}
-        {active.length === 0 && (done.length > 0 || anytime.length > 0) && (
-          <Txt variant="caption" color={colors.faint} style={{ marginBottom: 10 }}>Nothing due today.</Txt>
+        {shown === 0 && (filter !== 'all' || done.length > 0) && (
+          <Txt variant="caption" color={colors.faint} style={{ marginBottom: 10 }}>
+            {filter === 'all' ? 'Nothing left to do.' : 'No quests match this filter.'}
+          </Txt>
         )}
 
-        {anytime.length > 0 && (
-          <>
-            <Txt variant="label" color={colors.muted} style={styles.section}>Side quests · {anytime.length}</Txt>
-            {anytime.map((q, i) => <QuestRow key={q.id} quest={q} index={i} {...rowProps} />)}
-          </>
-        )}
-
-        {done.length > 0 && (
-          <>
-            <Txt variant="label" color={colors.muted} style={styles.section}>Cleared today · {done.length}</Txt>
-            {done.map((q, i) => <QuestRow key={q.id} quest={q} index={i} {...rowProps} />)}
-          </>
-        )}
-        {total === 0 && done.length > 0 && (
+        {filter === 'all' && shown === 0 && done.length > 0 && (
           <Txt variant="caption" color={colors.green} style={{ textAlign: 'center', marginTop: 4 }}>All clear! Great work, hero. ✨</Txt>
         )}
       </ScrollView>
